@@ -4,10 +4,14 @@ Power Band conecta un móvil Android (piano), una cámara que sigue un objeto ro
 (órgano) y un gamepad USB (bajo) con SuperCollider. El editor dispone de una
 entrada por consola y otra independiente con ventana Swing.
 
+En el móvil, el primer movimiento inicia una nota de piano sostenida. Girar el
+teléfono cambia la nota; quedarse quieto la mantiene. Desconectar el móvil
+libera la nota.
+
 ## Ejecutar
 
-1. Instalar Java 17 o posterior, Maven y SuperCollider. Las dependencias nativas
-   configuradas en Maven son para macOS Apple Silicon.
+1. Instalar Java 17 o posterior, Maven y SuperCollider. Maven configura
+   dependencias nativas para macOS Apple Silicon y Windows x64.
 2. Abrir [myband.sc](supercollider/myband.sc) en SuperCollider y evaluar el bloque
    completo. Esperar el mensaje de synths cargados y mantener el servidor abierto.
    Son definiciones propias compatibles con el contrato OSC, no una copia de las

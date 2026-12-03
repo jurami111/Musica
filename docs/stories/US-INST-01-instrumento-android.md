@@ -1,6 +1,6 @@
 # US-INST-01: Instrumento Android y servidor de sockets
 
-- **Estado de implementación:** Implementación parcial; verificación Android pendiente
+- **Estado de implementación:** App Android compilada e instalada; prueba física de sonido pendiente
 - **Estado de revisión:** Approved
 - **Aprobado por:** julian, en representación del equipo
 - **Fecha de aprobación:** 2026-11-15
@@ -47,7 +47,12 @@ por separado y permanece pendiente.
   Java compiló y se ejecutaron 13 pruebas automatizadas sin fallos, incluida
   la conversión de TCP a OSC mediante sockets locales.
 - El manifiesto Android se comprobó como XML con `xmllint --noout`.
-- No se compiló la aplicación Android: faltan Gradle, JDK compatible y el SDK
-  Android, y el usuario decidió no instalarlos. No se realizó una prueba con
-  móvil o SuperCollider reales. Por ello, la historia todavía no cumple todos
-  los criterios de aceptación.
+- El 2026-12-01 se configuraron JDK 17, Gradle 8.9 y Android SDK 35.
+- `gradle assembleDebug` compiló `app-debug.apk` con `BUILD SUCCESSFUL`.
+- Se instaló y abrió la app en un teléfono Android conectado por USB.
+- El 2026-12-01 se añadió [la nota sostenida del móvil](US-MOBILE-SUSTAIN-01-nota-sostenida-movil.md):
+  inicio por movimiento, cambio al girar y liberación al desconectar; sus
+  pruebas automatizadas se registran en esa historia. La validación auditiva
+  física queda pendiente.
+- `mvn -B test` ejecutó 111 pruebas: cero fallos, cero errores y una omisión
+  por las condiciones de la prueba de bibliotecas nativas.

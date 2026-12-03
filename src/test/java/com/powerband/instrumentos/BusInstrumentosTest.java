@@ -81,6 +81,8 @@ class BusInstrumentosTest {
             long tiempoAnterior = -1;
             int inicios = 0;
             int finales = 0;
+            int iniciosPiano = 0;
+            int finalesPiano = 0;
             int total = 0;
             for (long posicion = encabezado.obtenerInicio(); posicion < encabezado.obtenerFin();
                     posicion += BinaryConstants.BYTES_REGISTRO) {
@@ -93,12 +95,20 @@ class BusInstrumentosTest {
                     } else {
                         finales++;
                     }
+                } else if (comando.obtenerSintetizador() == SynthConstants.IDENTIFICADOR_PIANO) {
+                    if (comando.obtenerAccion() == BinaryConstants.ACCION_INICIAR_NOTA) {
+                        iniciosPiano++;
+                    } else {
+                        finalesPiano++;
+                    }
                 }
                 total++;
             }
             assertEquals(11, inicios);
             assertEquals(11, finales);
-            assertEquals(42, total);
+            assertEquals(10, iniciosPiano);
+            assertEquals(10, finalesPiano);
+            assertEquals(52, total);
             assertFalse(bus.iniciarGrabacion("Ensayo"));
             assertFalse(bus.iniciarGrabacion(" "));
         }
@@ -201,8 +211,8 @@ class BusInstrumentosTest {
                 }
                 assertEquals(List.of(SynthConstants.IDENTIFICADOR_PIANO,
                         SynthConstants.IDENTIFICADOR_BAJO, SynthConstants.IDENTIFICADOR_ORGANO,
-                        SynthConstants.IDENTIFICADOR_ORGANO), synths);
-                assertEquals(4, enviados.size());
+                        SynthConstants.IDENTIFICADOR_ORGANO, SynthConstants.IDENTIFICADOR_PIANO), synths);
+                assertEquals(5, enviados.size());
         }
     }
 }

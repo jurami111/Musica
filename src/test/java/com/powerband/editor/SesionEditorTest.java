@@ -63,7 +63,7 @@ class SesionEditorTest {
                 try (IndexFileManager indice = new IndexFileManager(indice())) {
                     assertEquals(2, indice.obtenerCantidad());
                     assertEquals("Alba", indice.leerRegistro(0).obtenerNombre());
-                    assertEquals(2L * BinaryConstants.BYTES_REGISTRO,
+                    assertEquals(3L * BinaryConstants.BYTES_REGISTRO,
                             indice.leerRegistro(0).obtenerPosicionEncabezado());
                     assertEquals("Zarza", indice.leerRegistro(1).obtenerNombre());
                     assertEquals(0, indice.leerRegistro(1).obtenerPosicionEncabezado());
@@ -77,9 +77,12 @@ class SesionEditorTest {
                 assertTrue(sesion.cargar("Zarza"));
                 assertTrue(enviados.isEmpty());
                 sesion.reproducir().toCompletableFuture().get(2, TimeUnit.SECONDS);
-                assertEquals(1, enviados.size());
+                assertEquals(2, enviados.size());
                 assertEquals(SynthConstants.IDENTIFICADOR_PIANO, enviados.get(0).obtenerSintetizador());
-                assertArrayEquals(new double[] {60, 300, 4}, enviados.get(0).obtenerParametros());
+                assertEquals(BinaryConstants.ACCION_INICIAR_NOTA, enviados.get(0).obtenerAccion());
+                assertArrayEquals(new double[] {60, 4}, enviados.get(0).obtenerParametros());
+                assertEquals(BinaryConstants.ACCION_TERMINAR_NOTA, enviados.get(1).obtenerAccion());
+                assertArrayEquals(new double[] {60}, enviados.get(1).obtenerParametros());
                 assertFalse(sesion.tieneCargada());
                 assertFalse(sesion.cargar("Ausente"));
                 assertFalse(sesion.tieneCargada());

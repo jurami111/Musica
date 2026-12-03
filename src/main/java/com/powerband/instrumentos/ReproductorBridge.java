@@ -26,7 +26,13 @@ public final class ReproductorBridge implements AudioEnginePlayer, AutoCloseable
         double[] parametros = comando.obtenerParametros();
         int nota = (int) parametros[0];
         if (comando.obtenerSintetizador() == SynthConstants.IDENTIFICADOR_PIANO) {
-            piano.iniciarNota(nota, (int) parametros[1], (int) parametros[2]);
+            if (comando.obtenerAccion() == BinaryConstants.ACCION_TOCAR) {
+                piano.iniciarNota(nota, (int) parametros[1], (int) parametros[2]);
+            } else if (comando.obtenerAccion() == BinaryConstants.ACCION_INICIAR_NOTA) {
+                piano.iniciarNotaSostenida(nota, (int) parametros[1]);
+            } else {
+                piano.terminarNotaSostenida(nota);
+            }
         } else if (comando.obtenerSintetizador() == SynthConstants.IDENTIFICADOR_BAJO) {
             bajo.iniciarNota(nota, (int) parametros[1]);
         } else if (comando.obtenerAccion() == BinaryConstants.ACCION_TERMINAR_NOTA) {
@@ -39,7 +45,24 @@ public final class ReproductorBridge implements AudioEnginePlayer, AutoCloseable
 
     @Override
     public void finalizarReproduccion() throws IOException {
-        organo.terminarTodas();
+        IOException fallo = null;
+        try {
+            piano.terminarTodasSostenidas();
+        } catch (IOException error) {
+            fallo = error;
+        }
+        try {
+            organo.terminarTodas();
+        } catch (IOException error) {
+            if (fallo == null) {
+                fallo = error;
+            } else {
+                fallo.addSuppressed(error);
+            }
+        }
+        if (fallo != null) {
+            throw fallo;
+        }
     }
 
     @Override

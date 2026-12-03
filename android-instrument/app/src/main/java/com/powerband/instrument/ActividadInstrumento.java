@@ -34,6 +34,9 @@ public class ActividadInstrumento extends Activity implements SensorEventListene
     @Override
     public void onCreate(Bundle estadoGuardado) {
         super.onCreate(estadoGuardado);
+        if (getActionBar() != null) {
+            getActionBar().hide();
+        }
         sensores = (SensorManager) getSystemService(SENSOR_SERVICE);
         acelerometro = sensores.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         giroscopio = sensores.getDefaultSensor(Sensor.TYPE_GYROSCOPE);

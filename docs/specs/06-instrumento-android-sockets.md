@@ -1,7 +1,7 @@
 # SPEC-INST-01: Instrumento Android y protocolo de sensores
 
 - **Historia relacionada:** [US-INST-01: Instrumento Android y servidor de sockets](../stories/US-INST-01-instrumento-android.md)
-- **Estado de implementación:** Implementación parcial; verificación Android pendiente
+- **Estado de implementación:** App Android compilada e instalada; validación física del sonido pendiente
 - **Estado de revisión:** Approved
 - **Aprobado por:** julian, en representación del equipo
 - **Fecha de aprobación:** 2026-11-15
@@ -76,20 +76,22 @@ un teléfono real y podrán ajustarse en una historia posterior.
   `gz <= -1.5` disminuye. La nota queda limitada al rango `48`–`72`. Se
   requiere volver a `|gz| < 0.5` antes de aceptar otro giro.
 - La intensidad del movimiento es
-  `|sqrt(ax² + ay² + az²) - 9.80665|`. Al alcanzar `4.0 m/s²`, se toca
-  la nota seleccionada con duración de `300 ms`. Para volver a tocar debe
-  bajar de `2.0 m/s²` y transcurrir al menos `400 ms` desde la nota anterior.
-  Los intervalos se miden con un reloj monotónico del servidor.
+  `|sqrt(ax² + ay² + az²) - 9.80665|`. Al alcanzar `4.0 m/s²` por primera vez
+  se inicia una nota sostenida. Mantener el teléfono quieto no la apaga ni
+  vuelve a dispararla. Un giro aceptado libera la nota anterior e inicia la
+  seleccionada, que también queda sostenida. La desconexión libera la nota.
+  Este ciclo de vida está detallado en
+  [US-MOBILE-SUSTAIN-01](../stories/US-MOBILE-SUSTAIN-01-nota-sostenida-movil.md).
 - Para una misma muestra, se procesa primero el giro y después el movimiento.
   Al cambiar de cliente se reinician la nota y el estado de los gestos.
-  El piano termina sus notas automáticamente según el contrato Bridge.
+  El synth de piano sostenido recibe mensajes OSC de inicio y gate-off.
 
 ## Verificación
 
 1. Probar lectura de líneas TCP fragmentadas o agrupadas, formato inválido,
    límites de longitud, desconexión, cierre y reconexión con sockets locales.
-2. Probar con muestras sintéticas los umbrales, el rearme, la espera entre
-   notas, los límites de notas y la delegación al Bridge, sin SuperCollider.
+2. Probar con muestras sintéticas los umbrales, el rearme, la permanencia,
+   cambios de nota, cierre de conexión y delegación al Bridge, sin SuperCollider.
 3. Compilar la aplicación Android y el proyecto Java con sus herramientas
    disponibles; ejecutar las pruebas automatizadas que se agreguen.
 4. Registrar por separado una prueba física del móvil y del sonido real solo
@@ -104,15 +106,23 @@ un teléfono real y podrán ajustarse en una historia posterior.
    o compilar con Gradle 8.9 usando `gradle -p android-instrument
    :app:assembleDebug`. No se incluye Gradle Wrapper.
 3. En una red local de confianza, indicar en el teléfono la dirección de la
-   computadora y el puerto. Para oír el piano se necesita SuperCollider
-   ejecutándose con `classicPiano` cargado; las definiciones proporcionadas
-   por el usuario aún no están incorporadas al archivo del repositorio.
+   computadora y el puerto. Para oír el piano sostenido se necesita
+   SuperCollider ejecutándose con `pianoSostenido` cargado desde `myband.sc`.
 
 `mvn -B -Dtest=InstrumentSocketServerTest,BridgeTest test` compiló Java y
 ejecutó 13 pruebas automatizadas sin fallos, incluido el recorrido TCP a OSC.
-`xmllint --noout` validó la sintaxis XML del manifiesto Android. La app no se
-compiló porque faltan las herramientas Android y el usuario decidió no
-instalarlas. Tampoco se verificaron sensores físicos ni sonido real.
+`xmllint --noout` validó la sintaxis XML del manifiesto Android. El
+2026-12-01 se instalaron JDK 17, Gradle 8.9 y Android SDK 35, y
+`gradle assembleDebug` produjo `app-debug.apk` con `BUILD SUCCESSFUL`.
+Después, la APK se instaló en el teléfono conectado por USB y se abrió. La
+prueba física de sensores y sonido aún no se había realizado al registrar esa
+verificación inicial.
+
+El 2026-12-01 se implementó el comportamiento de nota sostenida. `mvn -B test`
+ejecutó 111 pruebas: cero fallos, cero errores y una omisión por las condiciones
+de la prueba de bibliotecas nativas. Incluye inicio, cambio y liberación OSC del
+piano, grabación y reproducción. La validación del sonido percibido en el
+teléfono queda pendiente.
 
 ## Revisión
 

@@ -89,19 +89,20 @@ public class InstrumentSocketServer implements AutoCloseable {
     }
 
     private void recibir(Socket conexion) throws IOException {
-        GestorGestos gestos = new GestorGestos(instrumento, System::nanoTime);
-        InputStream entrada = conexion.getInputStream();
-        ByteArrayOutputStream linea = new ByteArrayOutputStream();
-        int valor;
-        while (ejecutando && (valor = entrada.read()) != -1) {
-            if (valor == '\n') {
-                gestos.procesar(MuestraSensores.interpretar(linea.toString(StandardCharsets.US_ASCII)));
-                linea.reset();
-            } else {
-                if (valor > 127 || linea.size() >= MAXIMO_LINEA) {
-                    throw new IllegalArgumentException("Línea de sensor inválida o demasiado larga");
+        try (GestorGestos gestos = new GestorGestos(instrumento)) {
+            InputStream entrada = conexion.getInputStream();
+            ByteArrayOutputStream linea = new ByteArrayOutputStream();
+            int valor;
+            while (ejecutando && (valor = entrada.read()) != -1) {
+                if (valor == '\n') {
+                    gestos.procesar(MuestraSensores.interpretar(linea.toString(StandardCharsets.US_ASCII)));
+                    linea.reset();
+                } else {
+                    if (valor > 127 || linea.size() >= MAXIMO_LINEA) {
+                        throw new IllegalArgumentException("Línea de sensor inválida o demasiado larga");
+                    }
+                    linea.write(valor);
                 }
-                linea.write(valor);
             }
         }
     }
@@ -165,7 +166,7 @@ public class InstrumentSocketServer implements AutoCloseable {
         int puerto = args.length == 0 ? PUERTO_PREDETERMINADO : Integer.parseInt(args[0]);
         BandClient clienteOsc = new BandClient();
         InstrumentSocketServer servidor = new InstrumentSocketServer(puerto,
-                new MobileSensorInstrument(new LeadSynthCommand(clienteOsc)));
+                new MobileSensorInstrument(new LeadSynthCommand(clienteOsc).sintetizadorSostenido()));
         try {
             servidor.iniciar();
         } catch (IOException | RuntimeException error) {

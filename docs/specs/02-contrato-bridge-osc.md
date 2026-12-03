@@ -22,8 +22,9 @@ archivos, ni construir una interfaz gráfica.
 
 - `SynthImplementor` define `iniciarNota(int nota, int duracionMs)` y
   `terminarNota(int nota)`. Las notas MIDI válidas van de 0 a 127 y la duración
-  debe ser positiva. Para piano y bajo, iniciar toca una nota de duración
-  definida y terminar no envía mensajes porque terminan automáticamente.
+  debe ser positiva. El piano corto y el bajo inician una nota de duración
+  definida; el móvil usa el synth `pianoSostenido`, y finalizar una nota de
+  móvil o de órgano envía su liberación.
   Para órgano, iniciar mantiene la nota hasta terminarla y la duración no se
   utiliza. Terminar una nota de órgano que no está activa no envía mensajes.
 - `Instrument` conserva una referencia a `SynthImplementor`, recibida en el
@@ -42,7 +43,7 @@ archivos, ni construir una interfaz gráfica.
 
 La implementación utilizará la dirección, puerto, rutas y nombres de
 `SynthConstants`: `127.0.0.1`, `57110`, `/s_new`, `/n_set`, `classicPiano`,
-`stringBass` y `organ70s`. Los identificadores binarios de los synths no son
+`pianoSostenido`, `stringBass` y `organ70s`. Los identificadores binarios de los synths no son
 identificadores de nodos de SuperCollider.
 
 Asignación confirmada por el usuario:
@@ -51,6 +52,7 @@ Asignación confirmada por el usuario:
 |---|---|
 | `BassSynthCommand` | `stringBass` |
 | `LeadSynthCommand` | `classicPiano` |
+| Móvil sostenido | `pianoSostenido` |
 | `PadSynthCommand` | `organ70s` |
 
 El usuario proporcionó en la conversación el cliente `BandClient` y las
@@ -61,7 +63,9 @@ definiciones de `myband`. Los mensajes usan el siguiente contrato:
   abajo. Los identificadores de nodo comienzan en 10000 y se asignan sin
   repetirse entre los comandos que comparten el emisor.
 - Piano: `note` (entero MIDI), `durMs` (entero) y `third` (entero `4`, acorde
-  mayor). Bajo: `note` y `durMs`, ambos enteros.
+  mayor). El synth móvil sostenido recibe `note`, `third` y `gate` (inicia con
+  `1`); al terminar recibe `/n_set` con `gate = 0`. Bajo: `note` y `durMs`,
+  ambos enteros.
 - Órgano: `freq` (float, calculado como `440 * 2^((nota - 69) / 12)`),
   `r1`, `r2`, `r3` (floats `1`, `2`, `3`) y `a1`, `a2`, `a3` (floats `1`,
   `0.5`, `0.25`).

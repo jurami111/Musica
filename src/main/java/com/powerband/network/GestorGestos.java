@@ -3,23 +3,20 @@ package com.powerband.network;
 import com.powerband.bridge.abstraction.Instrument;
 import com.powerband.common.constants.ConstantesInstrumentos;
 import java.io.IOException;
-import java.util.function.LongSupplier;
 
-final class GestorGestos {
+final class GestorGestos implements AutoCloseable {
     private final Instrument instrumento;
-    private final LongSupplier reloj;
     private int nota = ConstantesInstrumentos.NOTA_MOVIL_INICIAL;
     private boolean giroArmado = true;
     private boolean movimientoArmado = true;
-    private boolean notaTocada;
-    private long ultimaNota;
+    private Integer notaActiva;
 
-    GestorGestos(Instrument instrumento, LongSupplier reloj) {
+    GestorGestos(Instrument instrumento) {
         this.instrumento = instrumento;
-        this.reloj = reloj;
     }
 
     void procesar(MuestraSensores muestra) throws IOException {
+        int notaAnterior = nota;
         double giro = muestra.gz();
         if (Math.abs(giro) < ConstantesInstrumentos.UMBRAL_GIRO_REARME) {
             giroArmado = true;
@@ -31,18 +28,30 @@ final class GestorGestos {
             giroArmado = false;
         }
 
+        if (notaActiva != null && nota != notaAnterior) {
+            instrumento.terminarNota(notaActiva);
+            notaActiva = null;
+            instrumento.iniciarNota(nota, ConstantesInstrumentos.DURACION_NOTA_MS);
+            notaActiva = nota;
+        }
+
         double magnitud = Math.hypot(Math.hypot(muestra.ax(), muestra.ay()), muestra.az());
         double movimiento = Math.abs(magnitud - ConstantesInstrumentos.GRAVEDAD);
         if (movimiento < ConstantesInstrumentos.UMBRAL_MOVIMIENTO_REARME) {
             movimientoArmado = true;
-        } else if (movimiento >= ConstantesInstrumentos.UMBRAL_MOVIMIENTO && movimientoArmado) {
-            long ahora = reloj.getAsLong();
-            if (!notaTocada || ahora - ultimaNota >= ConstantesInstrumentos.INTERVALO_NOTAS_MOVIL_NS) {
-                instrumento.iniciarNota(nota, ConstantesInstrumentos.DURACION_NOTA_MS);
-                ultimaNota = ahora;
-                notaTocada = true;
-                movimientoArmado = false;
-            }
+        } else if (movimiento >= ConstantesInstrumentos.UMBRAL_MOVIMIENTO
+                && movimientoArmado && notaActiva == null) {
+            instrumento.iniciarNota(nota, ConstantesInstrumentos.DURACION_NOTA_MS);
+            notaActiva = nota;
+            movimientoArmado = false;
+        }
+    }
+
+    @Override
+    public void close() throws IOException {
+        if (notaActiva != null) {
+            instrumento.terminarNota(notaActiva);
+            notaActiva = null;
         }
     }
 }

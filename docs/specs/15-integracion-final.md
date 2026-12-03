@@ -55,7 +55,8 @@ puertos, escalas y valores de protocolo restantes de los componentes tocados.
 No cambiar sus valores ni mapeos. Las dimensiones y escalas compartidas se
 consultan sin exponer arreglos mutables.
 
-Incorporar definiciones compatibles con classicPiano, stringBass y organ70s
+Incorporar definiciones compatibles con classicPiano, pianoSostenido,
+stringBass y organ70s
 basadas en el contrato proporcionado por el usuario, con instrucciones
 para iniciar servidor y cargar synths. Se incluyen definiciones propias,
 no una copia de las del profesor ni una promesa de igual timbre.

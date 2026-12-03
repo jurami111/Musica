@@ -24,6 +24,12 @@ public final class SynthCommand {
         if (sintetizador == SynthConstants.IDENTIFICADOR_PIANO
                 && accion == BinaryConstants.ACCION_TOCAR) {
             cantidad = SynthConstants.PARAMETROS_PIANO;
+        } else if (sintetizador == SynthConstants.IDENTIFICADOR_PIANO
+                && accion == BinaryConstants.ACCION_INICIAR_NOTA) {
+            cantidad = SynthConstants.PARAMETROS_INICIO_PIANO_SOSTENIDO;
+        } else if (sintetizador == SynthConstants.IDENTIFICADOR_PIANO
+                && accion == BinaryConstants.ACCION_TERMINAR_NOTA) {
+            cantidad = SynthConstants.PARAMETROS_FIN_PIANO_SOSTENIDO;
         } else if (sintetizador == SynthConstants.IDENTIFICADOR_BAJO
                 && accion == BinaryConstants.ACCION_TOCAR) {
             cantidad = SynthConstants.PARAMETROS_BAJO;
@@ -53,6 +59,11 @@ public final class SynthCommand {
                     && copia[2] != SynthConstants.TERCERA_MAYOR) {
                 throw new IllegalArgumentException("La tercera del piano debe ser 3 o 4");
             }
+        } else if (sintetizador == SynthConstants.IDENTIFICADOR_PIANO
+                && accion == BinaryConstants.ACCION_INICIAR_NOTA
+                && copia[1] != SynthConstants.TERCERA_MENOR
+                && copia[1] != SynthConstants.TERCERA_MAYOR) {
+            throw new IllegalArgumentException("La tercera del piano debe ser 3 o 4");
         }
         this.tiempo = tiempo;
         this.sintetizador = sintetizador;

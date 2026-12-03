@@ -19,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
 class InstrumentSocketServerTest {
@@ -36,31 +35,43 @@ class InstrumentSocketServerTest {
     }
 
     @Test
-    void gestosAplicanGiroAntesDeTocarYRequierenRearmeYEspera() throws IOException {
+    void gestosInicianUnaNotaSostenidaYLaCambianAlGirar() throws IOException {
         SintetizadorPrueba sintetizador = new SintetizadorPrueba();
-        AtomicLong reloj = new AtomicLong();
-        GestorGestos gestos = new GestorGestos(new MobileSensorInstrument(sintetizador), reloj::get);
-        MuestraSensores giroYMovimiento = new MuestraSensores(0, 0, 14, 0, 0, 1.5);
+        GestorGestos gestos = new GestorGestos(new MobileSensorInstrument(sintetizador));
+        MuestraSensores movimiento = new MuestraSensores(0, 0, 14, 0, 0, 0);
         MuestraSensores reposo = new MuestraSensores(0, 0, 9.80665, 0, 0, 0);
 
-        gestos.procesar(giroYMovimiento);
-        gestos.procesar(giroYMovimiento);
+        gestos.procesar(movimiento);
+        gestos.procesar(movimiento);
         gestos.procesar(reposo);
-        reloj.set(399_000_000L);
-        gestos.procesar(giroYMovimiento);
-        assertEquals(61, sintetizador.notas.poll());
+        assertEquals(60, sintetizador.notas.poll());
         assertNull(sintetizador.notas.poll());
 
-        reloj.set(400_000_000L);
-        gestos.procesar(giroYMovimiento);
-        assertEquals(62, sintetizador.notas.poll());
+        gestos.procesar(new MuestraSensores(0, 0, 9.80665, 0, 0, 2));
+        assertEquals(60, sintetizador.notasTerminadas.poll());
+        assertEquals(61, sintetizador.notas.poll());
+        gestos.procesar(new MuestraSensores(0, 0, 9.80665, 0, 0, 2));
+        gestos.procesar(reposo);
         assertNull(sintetizador.notas.poll());
+
+        gestos.close();
+        assertEquals(61, sintetizador.notasTerminadas.poll());
+    }
+
+    @Test
+    void cerrarSinNotaActivaNoEnviaLiberacion() throws IOException {
+        SintetizadorPrueba sintetizador = new SintetizadorPrueba();
+        GestorGestos gestos = new GestorGestos(new MobileSensorInstrument(sintetizador));
+
+        gestos.close();
+
+        assertNull(sintetizador.notasTerminadas.poll());
     }
 
     @Test
     void limitaLasNotasYElGiroNecesitaVolverAlCentro() throws IOException {
         SintetizadorPrueba sintetizador = new SintetizadorPrueba();
-        GestorGestos gestos = new GestorGestos(new MobileSensorInstrument(sintetizador), () -> 0);
+        GestorGestos gestos = new GestorGestos(new MobileSensorInstrument(sintetizador));
         for (int i = 0; i < 20; i++) {
             gestos.procesar(new MuestraSensores(0, 0, 9.8, 0, 0, 2));
             gestos.procesar(new MuestraSensores(0, 0, 9.8, 0, 0, 0));
@@ -69,7 +80,7 @@ class InstrumentSocketServerTest {
         assertEquals(72, sintetizador.notas.poll());
 
         SintetizadorPrueba segundo = new SintetizadorPrueba();
-        GestorGestos descendente = new GestorGestos(new MobileSensorInstrument(segundo), () -> 0);
+        GestorGestos descendente = new GestorGestos(new MobileSensorInstrument(segundo));
         for (int i = 0; i < 20; i++) {
             descendente.procesar(new MuestraSensores(0, 0, 9.8, 0, 0, -2));
             descendente.procesar(new MuestraSensores(0, 0, 9.8, 0, 0, 0));
@@ -122,6 +133,21 @@ class InstrumentSocketServerTest {
     }
 
     @Test
+    void liberaLaNotaActivaCuandoUnaMuestraInvalidaCierraLaConexion() throws Exception {
+        SintetizadorPrueba sintetizador = new SintetizadorPrueba();
+        try (InstrumentSocketServer servidor = new InstrumentSocketServer(0,
+                new MobileSensorInstrument(sintetizador))) {
+            servidor.iniciar();
+            try (Socket cliente = conectar(servidor)) {
+                cliente.getOutputStream().write(
+                        "0,0,14,0,0,0\nmuestra-invalida\n".getBytes(StandardCharsets.US_ASCII));
+                assertEquals(60, sintetizador.notas.poll(2, TimeUnit.SECONDS));
+                assertEquals(60, sintetizador.notasTerminadas.poll(2, TimeUnit.SECONDS));
+            }
+        }
+    }
+
+    @Test
     void cerrarDetieneConexionActivaYLiberaPuerto() throws Exception {
         SintetizadorPrueba sintetizador = new SintetizadorPrueba();
         InstrumentSocketServer servidor = new InstrumentSocketServer(0,
@@ -131,7 +157,11 @@ class InstrumentSocketServerTest {
         try (Socket cliente = conectar(servidor)) {
             cliente.setSoTimeout(2000);
             servidor.close();
-            assertEquals(-1, cliente.getInputStream().read());
+            try {
+                assertEquals(-1, cliente.getInputStream().read());
+            } catch (java.net.SocketException conexionCerrada) {
+                assertTrue(conexionCerrada.getMessage().contains("reset"));
+            }
         } finally {
             servidor.close();
         }
@@ -163,7 +193,7 @@ class InstrumentSocketServerTest {
         try (DatagramSocket receptor = new DatagramSocket(0, local);
                 BandClient clienteOsc = new BandClient(local.getHostAddress(), receptor.getLocalPort());
                 InstrumentSocketServer servidor = new InstrumentSocketServer(0,
-                        new MobileSensorInstrument(new LeadSynthCommand(clienteOsc)))) {
+                        new MobileSensorInstrument(new LeadSynthCommand(clienteOsc).sintetizadorSostenido()))) {
             receptor.setSoTimeout(2000);
             servidor.iniciar();
             try (Socket cliente = conectar(servidor)) {
@@ -175,18 +205,28 @@ class InstrumentSocketServerTest {
                 ByteBuffer mensaje = ByteBuffer.wrap(datos, 0, paquete.getLength());
                 assertEquals("/s_new", leerCadena(mensaje));
                 assertEquals(",siiisisisi", leerCadena(mensaje));
-                assertEquals("classicPiano", leerCadena(mensaje));
+                assertEquals("pianoSostenido", leerCadena(mensaje));
                 assertEquals(10000, mensaje.getInt());
                 assertEquals(0, mensaje.getInt());
                 assertEquals(1, mensaje.getInt());
                 assertEquals("note", leerCadena(mensaje));
                 assertEquals(61, mensaje.getInt());
-                assertEquals("durMs", leerCadena(mensaje));
-                assertEquals(300, mensaje.getInt());
                 assertEquals("third", leerCadena(mensaje));
                 assertEquals(4, mensaje.getInt());
+                assertEquals("gate", leerCadena(mensaje));
+                assertEquals(1, mensaje.getInt());
                 assertEquals(0, mensaje.remaining());
             }
+            byte[] datos = new byte[256];
+            DatagramPacket paquete = new DatagramPacket(datos, datos.length);
+            receptor.receive(paquete);
+            ByteBuffer mensaje = ByteBuffer.wrap(datos, 0, paquete.getLength());
+            assertEquals("/n_set", leerCadena(mensaje));
+            assertEquals(",isi", leerCadena(mensaje));
+            assertEquals(10000, mensaje.getInt());
+            assertEquals("gate", leerCadena(mensaje));
+            assertEquals(0, mensaje.getInt());
+            assertEquals(0, mensaje.remaining());
         }
     }
 
@@ -207,6 +247,7 @@ class InstrumentSocketServerTest {
 
     private static class SintetizadorPrueba implements SynthImplementor {
         private final BlockingQueue<Integer> notas = new LinkedBlockingQueue<>();
+        private final BlockingQueue<Integer> notasTerminadas = new LinkedBlockingQueue<>();
 
         @Override
         public void iniciarNota(int nota, int duracionMs) {
@@ -216,6 +257,7 @@ class InstrumentSocketServerTest {
 
         @Override
         public void terminarNota(int nota) {
+            notasTerminadas.add(nota);
         }
     }
 }

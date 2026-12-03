@@ -8,6 +8,7 @@ public final class SynthConstants {
     public static final String MENSAJE_CAMBIAR_PARAMETROS = "/n_set";
 
     public static final String NOMBRE_PIANO = "classicPiano";
+    public static final String NOMBRE_PIANO_SOSTENIDO = "pianoSostenido";
     public static final String NOMBRE_BAJO = "stringBass";
     public static final String NOMBRE_ORGANO = "organ70s";
 
@@ -18,6 +19,8 @@ public final class SynthConstants {
     public static final int NOTA_MIDI_MINIMA = 0;
     public static final int NOTA_MIDI_MAXIMA = 127;
     public static final int PARAMETROS_PIANO = 3;
+    public static final int PARAMETROS_INICIO_PIANO_SOSTENIDO = 2;
+    public static final int PARAMETROS_FIN_PIANO_SOSTENIDO = 1;
     public static final int PARAMETROS_BAJO = 2;
     public static final int PARAMETROS_INICIO_ORGANO = 7;
     public static final int PARAMETROS_FIN_ORGANO = 1;

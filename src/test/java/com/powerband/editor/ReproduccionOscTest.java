@@ -45,7 +45,11 @@ class ReproduccionOscTest {
                 new SynthCommand(0, SynthConstants.IDENTIFICADOR_ORGANO,
                         BinaryConstants.ACCION_INICIAR_NOTA, 69, 1, 2.01, 4, 1, 0.6, 0.3),
                 new SynthCommand(0, SynthConstants.IDENTIFICADOR_ORGANO,
-                        BinaryConstants.ACCION_TERMINAR_NOTA, 69));
+                        BinaryConstants.ACCION_TERMINAR_NOTA, 69),
+                new SynthCommand(0, SynthConstants.IDENTIFICADOR_PIANO,
+                        BinaryConstants.ACCION_INICIAR_NOTA, 64, 4),
+                new SynthCommand(0, SynthConstants.IDENTIFICADOR_PIANO,
+                        BinaryConstants.ACCION_TERMINAR_NOTA, 64));
         try (DatagramSocket receptor = new DatagramSocket(0, InetAddress.getLoopbackAddress());
                 BandClient cliente = new BandClient(
                         receptor.getLocalAddress().getHostAddress(), receptor.getLocalPort())) {
@@ -63,6 +67,9 @@ class ReproduccionOscTest {
                     "freq", 440f, "r1", 1f, "r2", 2.01f, "r3", 4f,
                     "a1", 1f, "a2", 0.6f, "a3", 0.3f), recibir(receptor));
             assertEquals(List.of("/n_set", ",isi", 10003, "gate", 0), recibir(receptor));
+            assertEquals(List.of("/s_new", ",siiisisisi", "pianoSostenido", 10004, 0, 1,
+                    "note", 64, "third", 4, "gate", 1), recibir(receptor));
+            assertEquals(List.of("/n_set", ",isi", 10004, "gate", 0), recibir(receptor));
             receptor.setSoTimeout(100);
             assertThrows(java.net.SocketTimeoutException.class, () -> recibir(receptor));
         }
@@ -86,6 +93,22 @@ class ReproduccionOscTest {
     void liberaNotasDeOrganoSiFaltaElComandoFinal() throws Exception {
         crearGrabacion(new SynthCommand(0, SynthConstants.IDENTIFICADOR_ORGANO,
                 BinaryConstants.ACCION_INICIAR_NOTA, 69, 1, 2, 3, 1, 0.5, 0.25));
+        try (DatagramSocket receptor = new DatagramSocket(0, InetAddress.getLoopbackAddress());
+                BandClient cliente = new BandClient(
+                        receptor.getLocalAddress().getHostAddress(), receptor.getLocalPort())) {
+            receptor.setSoTimeout(2000);
+            PlaybackBufferThread hilo = cargar(cliente);
+            hilo.start();
+            hilo.obtenerResultado().toCompletableFuture().get(2, TimeUnit.SECONDS);
+            assertEquals("/s_new", recibir(receptor).get(0));
+            assertEquals(List.of("/n_set", ",isi", 10000, "gate", 0), recibir(receptor));
+        }
+    }
+
+    @Test
+    void liberaPianoSostenidoAlFinalizarSiFaltaElComandoDeCierre() throws Exception {
+        crearGrabacion(new SynthCommand(0, SynthConstants.IDENTIFICADOR_PIANO,
+                BinaryConstants.ACCION_INICIAR_NOTA, 64, SynthConstants.TERCERA_MAYOR));
         try (DatagramSocket receptor = new DatagramSocket(0, InetAddress.getLoopbackAddress());
                 BandClient cliente = new BandClient(
                         receptor.getLocalAddress().getHostAddress(), receptor.getLocalPort())) {

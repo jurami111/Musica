@@ -11,6 +11,15 @@ s.waitForBoot({
         Out.ar(0, senal ! 2);
     }).add;
 
+    SynthDef(\pianoSostenido, { |note = 60, third = 4, gate = 1|
+        var frecuencias = [note, note + third, note + 7].midicps;
+        var envolvente = EnvGen.kr(
+            Env.asr(0.005, 1, 0.12), gate, doneAction: 2);
+        var senal = Mix(SinOsc.ar(frecuencias) +
+            (SinOsc.ar(frecuencias * 2) * 0.2)) * envolvente * 0.08;
+        Out.ar(0, senal ! 2);
+    }).add;
+
     SynthDef(\stringBass, { |note = 36, durMs = 300|
         var frecuencia = note.midicps;
         var duracion = (durMs / 1000).max(0.01);
@@ -29,6 +38,6 @@ s.waitForBoot({
     }).add;
 
     s.sync;
-    "Power Band: classicPiano, stringBass y organ70s cargados.".postln;
+    "Power Band: classicPiano, pianoSostenido, stringBass y organ70s cargados.".postln;
 });
 )
